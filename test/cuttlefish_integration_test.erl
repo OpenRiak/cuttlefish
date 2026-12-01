@@ -90,6 +90,19 @@ breaks_on_bad_enum_test() ->
     ?assertMatch({error, transform_datatypes, _}, cuttlefish_generator:map(Schema, Conf)),
     ok.
 
+breaks_on_bad_enum_list_test() ->
+    Schema = cuttlefish_schema:file(cuttlefish_test_util:test_file("riak.schema")),
+    Conf = [{["api_list"], "mapreduce,list_other"}],
+    ?assertMatch({error, transform_datatypes, _}, cuttlefish_generator:map(Schema, Conf)),
+    ok.
+
+empty_list_ok_test() ->
+    Schema = cuttlefish_schema:file(cuttlefish_test_util:test_file("riak.schema")),
+    Conf = [{["api_list"], ""}],
+    Output = cuttlefish_generator:map(Schema, Conf),
+    {riak_kv, KVOutput} = lists:keyfind(riak_kv, 1, Output),
+    {api_list, []} = lists:keyfind(api_list, 1, KVOutput).
+
 breaks_on_bad_validation_test() ->
     Schema = cuttlefish_schema:file(cuttlefish_test_util:test_file("riak.schema")),
     Conf = [{["ring_size"], 10}],

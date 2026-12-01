@@ -1212,3 +1212,8 @@ end}.
   {datatype, {enum, [true, false]}},
   {level, advanced}
 ]}.
+
+{mapping, "api_list", "riak_kv.api_list", [
+  {datatype, {list, {enum, [mapreduce, list_keys, list_buckets, index, aae_fold]}}},
+  {default, "mapreduce, list_keys"}
+]}.
