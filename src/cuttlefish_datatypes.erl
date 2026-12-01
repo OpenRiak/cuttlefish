@@ -292,10 +292,28 @@ from_string(String, float) when is_list(String) ->
     end;
 
 from_string(List, {list, DataType}) when is_list(List) ->
-    lists:map(fun(El) ->
-                  from_string(string:trim(El), DataType)
-              end,
-              string:lexemes(List, ","));
+    ConvertedList =
+        lists:map(
+            fun(El) ->
+                from_string(string:trim(El), DataType)
+            end,
+            string:lexemes(List, ",")
+        ),
+    Errors =
+        lists:dropwhile(
+            fun({error, _Details}) ->
+                false;
+            (_) ->
+                true
+            end,
+            ConvertedList
+        ),
+    case Errors of
+        [] ->
+            ConvertedList;
+        [Error|_Rest] ->
+            Error
+    end;
 
 from_string(Thing, InvalidDatatype) ->
    {error, {type, {Thing, InvalidDatatype}}}.
@@ -562,6 +580,16 @@ from_string_integer_list_test() ->
     ?assertEqual([1, 2, 3], from_string("1, 2,3", {list, integer})),
     ok.
 
+from_string_list_error_test() ->
+    ?assertEqual(
+        {error, {conversion, {"a", integer}}},
+        from_string("1, 2, a, 3, b", {list, integer})
+    ),
+    ?assertEqual(
+        {error, {enum_name, {"d", ["a","b","c"]}}},
+        from_string("a, c, d, b", {list, {enum, [a, b, c]}})
+    ).
+
 from_string_atom_list_test() ->
     ?assertEqual([a, b, c], from_string("a, b,c", {list, atom})),
     ok.
@@ -575,8 +603,10 @@ from_emptystring_atom_list_test() ->
     ok.
 
 from_string_string_in_integer_list_test() ->
-    ?assertEqual([{error, {conversion, {"a", integer}}}, 1, 2],
-                 from_string("a, 1,2", {list, integer})),
+    ?assertEqual(
+        {error, {conversion, {"a", integer}}},
+        from_string("a, 1,2", {list, integer})
+    ),
     ok.
 
 from_string_unsupported_datatype_test() ->
